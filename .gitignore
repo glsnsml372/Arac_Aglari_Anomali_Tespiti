@@ -1,0 +1,38 @@
+
+# Python sanal ortamları
+.venv/
+venv/
+env/
+
+# Python önbelleği
+__pycache__/
+*.pyc
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Veri kümeleri
+data/
+datasets/
+
+# Model dosyaları ve ağırlıkları
+models/
+checkpoints/
+*.pt
+*.pth
+*.bin
+*.safetensors
+
+# Deney çıktıları
+outputs/
+logs/
+results/
+
+# Gizli bilgiler
+.env
+.env.*
+
+# İşletim sistemi ve editör dosyaları
+.DS_Store
+Thumbs.db
+.vscode/
