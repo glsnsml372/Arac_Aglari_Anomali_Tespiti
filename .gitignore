@@ -16,7 +16,7 @@ data/
 datasets/
 
 # Model dosyaları ve ağırlıkları
-models/
+/models/
 checkpoints/
 *.pt
 *.pth
