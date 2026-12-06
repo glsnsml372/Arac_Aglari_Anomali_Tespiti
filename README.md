@@ -1,0 +1,1 @@
+# Arac_Aglari_Anomali_Tespiti
