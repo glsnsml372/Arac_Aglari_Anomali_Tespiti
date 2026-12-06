@@ -1,0 +1,11 @@
+{
+  "accuracy": 0.8261,
+  "precision": 0.9767,
+  "recall": 0.8326,
+  "f1_score": 0.8989,
+  "roc_auc": 0.8597,
+  "window_size": 10,
+  "embedding_dim": 32,
+  "num_features": 41,
+  "total_time_sec": 113.96
+}

@@ -1,0 +1,11 @@
+{
+  "best_epoch": 9,
+  "accuracy": 0.8158,
+  "precision": 0.8445,
+  "recall": 0.6565,
+  "f1_score": 0.7387,
+  "roc_auc": 0.7952,
+  "window_size": 10,
+  "embedding_dim": 32,
+  "train_time_sec": 34.69
+}
