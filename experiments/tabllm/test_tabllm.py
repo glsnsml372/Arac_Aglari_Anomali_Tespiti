@@ -1,5 +1,8 @@
 
-from src.models.tabllm.tabllm_model import TabularSerializer
+from src.models.tabllm.tabllm_model import (
+    TabularSerializer,
+    TabLLMModel
+)
 
 # Örnek araç ağı verileri
 rows = [
@@ -27,17 +30,34 @@ feature_columns = [
     "position_x"
 ]
 
-# Serializer oluştur
+# 1. Tablo verilerini metne dönüştür
 serializer = TabularSerializer(feature_columns)
 
-# Verileri metne dönüştür
 texts = serializer.serialize_rows(rows)
 
-# Sonuçları göster
-print("--- TabLLM Veri Dönüştürme Testi ---")
+print("--- TabLLM Metin Dönüştürme ---")
 
 for i, text in enumerate(texts):
-    print(f"\nÖrnek {i + 1}:")
-    print(text)
+    print(f"Örnek {i + 1}: {text}")
 
-print("\nToplam örnek sayısı:", len(texts))
+# 2. TabLLM modelini yükle
+print("\n--- TabLLM Modeli Yükleniyor ---")
+
+tabllm = TabLLMModel()
+
+# 3. Embedding çıkar
+embeddings = tabllm.get_embeddings(
+    texts,
+    batch_size=2
+)
+
+# 4. Sonuçları göster
+print("\n--- TabLLM Embedding Test Sonuçları ---")
+
+print("İşlenen örnek sayısı:", len(texts))
+print("Embedding boyutu:", embeddings.shape)
+print("Embedding cihazı:", embeddings.device)
+print("Veri tipi:", embeddings.dtype)
+
+print("İlk örneğin ilk 10 değeri:")
+print(embeddings[0, :10])
