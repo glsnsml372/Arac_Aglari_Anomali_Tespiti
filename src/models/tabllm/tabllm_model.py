@@ -1,4 +1,5 @@
 
+import pandas as pd
 import torch
 from transformers import AutoTokenizer, AutoModel
 
@@ -6,14 +7,43 @@ from transformers import AutoTokenizer, AutoModel
 class TabularSerializer:
     """
     Tablo satırlarını TabLLM için metinsel girdiye dönüştürür.
+    Eksik değerleri kontrol eder.
+    Hedef sütunun özellik olarak kullanılmasını engeller.
+    sample_id değerlerini embedding'lerle eşleştirmek için korur.
     """
 
-    def __init__(self, feature_columns):
+    def __init__(
+        self,
+        feature_columns,
+        target_column,
+        sample_id_column="sample_id"
+    ):
 
         if not feature_columns:
             raise ValueError("Özellik sütunları boş olamaz.")
 
+        if not target_column:
+            raise ValueError("Hedef sütun belirtilmelidir.")
+
+        if target_column in feature_columns:
+            raise ValueError(
+                f"'{target_column}' hedef sütunu özellikler arasında "
+                "bulunamaz. Label leakage riski!"
+            )
+
+        if sample_id_column in feature_columns:
+            raise ValueError(
+                f"'{sample_id_column}' özellik olarak kullanılamaz."
+            )
+
+        if len(feature_columns) != len(set(feature_columns)):
+            raise ValueError(
+                "Özellik sütunlarında tekrar eden sütun var."
+            )
+
         self.feature_columns = feature_columns
+        self.target_column = target_column
+        self.sample_id_column = sample_id_column
 
     def serialize_row(self, row):
 
@@ -28,6 +58,12 @@ class TabularSerializer:
 
             value = row[column]
 
+            if pd.isna(value):
+                value = "missing"
+
+            elif isinstance(value, str) and not value.strip():
+                value = "missing"
+
             parts.append(f"{column} is {value}")
 
         return ". ".join(parts) + "."
@@ -37,33 +73,51 @@ class TabularSerializer:
         if not rows:
             raise ValueError("Veri listesi boş olamaz.")
 
-        return [
-            self.serialize_row(row)
-            for row in rows
-        ]
+        sample_ids = []
+        serialized_texts = []
+
+        for row in rows:
+
+            if self.sample_id_column not in row:
+                raise ValueError(
+                    f"Satırda '{self.sample_id_column}' bulunamadı."
+                )
+
+            sample_id = row[self.sample_id_column]
+
+            if pd.isna(sample_id):
+                raise ValueError("sample_id boş olamaz.")
+
+            sample_ids.append(sample_id)
+
+            serialized_texts.append(
+                self.serialize_row(row)
+            )
+
+        if len(sample_ids) != len(set(sample_ids)):
+            raise ValueError(
+                "sample_id değerleri benzersiz olmalıdır."
+            )
+
+        return sample_ids, serialized_texts
 
 
 class TabLLMModel:
 
     def __init__(self, model_name="google/flan-t5-small"):
 
-        # GPU veya CPU seçimi
         self.device = torch.device(
             "cuda" if torch.cuda.is_available() else "cpu"
         )
 
         print(f"Kullanılan cihaz: {self.device}")
 
-        # Tokenizer yükleme
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
-
-        # Modeli yükleme
         self.model = AutoModel.from_pretrained(model_name)
 
         self.model.to(self.device)
         self.model.eval()
 
-        # Embedding boyutu
         self.embedding_dim = self.model.config.d_model
 
         print(f"Embedding boyutu: {self.embedding_dim}")
@@ -97,7 +151,6 @@ class TabLLMModel:
 
             with torch.no_grad():
 
-                # T5 encoder çıktısı
                 outputs = self.model.encoder(
                     input_ids=inputs["input_ids"],
                     attention_mask=inputs["attention_mask"]
@@ -105,7 +158,6 @@ class TabLLMModel:
 
                 hidden_states = outputs.last_hidden_state
 
-                # Padding tokenlarını hesaba katmadan ortalama
                 mask = inputs["attention_mask"].unsqueeze(-1)
 
                 summed = (hidden_states * mask).sum(dim=1)
